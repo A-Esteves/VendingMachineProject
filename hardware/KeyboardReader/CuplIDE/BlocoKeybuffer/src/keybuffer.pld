@@ -1,0 +1,61 @@
+Name     template ; 
+PartNo   00 ; 
+Date     10/10/10 ;
+Revision 01 ;
+Designer Engineer ;
+Company  None ;
+Assembly None ; 
+Location  ;
+Device   v750c ;
+
+/* Start Here */
+
+/*INPUTS */
+PIN 1 = MCLK;
+PIN 2 = K0;
+PIN 3 = K1;
+PIN 4 = K2;
+PIN 5 = K3;
+PIN 6 = Kval;
+PIN 7 = ACK ;
+
+/*OUTPUTS*/
+PIN 14 = Q0;
+PIN 15 = Q1;
+PIN 16 = Q2;
+PIN 17 = Q3;
+PIN 18 = Kack;
+PIN 19 = Dval;
+PIN 20 = X0;
+PIN 21 = X1;
+PIN 22 = WReg;
+
+/**output register**/
+[Q0..Q3].d=[K0..K3];
+[Q0..Q3].ck=WReg;
+[Q0..Q3].sp='b'0;
+[Q0..Q3].ar='b'0;
+ 
+
+/*Maquina de estados key buffer control**/
+[X0..1].AR='b'0;
+[X0..1].SP='b'0;
+[X0..1].CK=MCLK;
+
+sequence[X1,X0] {
+	present 'b'00
+		if Kval & !ACK next 'b'01;
+		if !Kval # Kval & ACK next 'b'00;
+	present 'b'01
+		out WReg;
+		NEXT 'b'10;
+	present 'b'10
+		out Kack ;
+		if Kval next 'b'10;
+		if !Kval next 'b'11;
+	present 'b'11
+		out Dval;
+		if !ACK next 'b'11;
+		if ACK next 'b'00 ;
+	
+}  

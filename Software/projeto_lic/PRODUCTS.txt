@@ -1,0 +1,7 @@
+0;Chips;2;45
+2;Snickers;17;25
+4;Water;10;10
+5;Coca-Cola;0;15
+8;Chicelete;7;10
+11;Bounty;1;35
+15;Coffee;3;5

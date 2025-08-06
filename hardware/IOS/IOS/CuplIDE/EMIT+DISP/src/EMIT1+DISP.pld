@@ -1,0 +1,133 @@
+Name     template ; 
+PartNo   00 ; 
+Date     10/10/10 ;
+Revision 01 ;
+Designer Engineer ;
+Company  None ;
+Assembly None ; 
+Location  ;
+Device   v750c ;
+
+/* Start Here */
+
+/*INPUTS */
+PIN 1 = MCLK;
+PIN 2 = SDX ;
+PIN 3 = SCLK ; 
+PIN 4 = FSH;
+PIN 5 = PFLAG ;
+PIN 6 = DFLAG ;
+PIN 7 = RX ;
+PIN 8 = DIN0;
+
+
+/*OUTPUTS*/ 
+PIN 18 = WR ;
+PIN 19 = INIT ;
+PIN 20 = BUSY ;
+PIN 21 = DXVAL ;
+PIN 22 = START ;
+PIN 14 = WRL;
+PIN 15 = WRD ;
+ 
+ 
+PINNODE 26 = X0;
+PINNODE 27 = Z0;
+PINNODE 28 = Z1;
+PINNODE 29 = Z2;
+PINNODE 30 = X1;
+PINNODE 31 = Y0;
+PINNODE 32 = Y1; 
+ 
+ 
+
+/**SERIAL CONTROL**/
+/*O Bloco serial control foi dividido em duas maquinas de estados
+ * uma que servira para saber quando uma trama ira ser recebida, sendo esta a numero 1,
+ e outra ira estar a trabalhar enquanto a trama e recebida dizendo
+ se a trama e valida ou nao, sendo esta a numero 2. */
+ 
+/*Maquina 1 - Habilita o start */
+[X0..X1].AR='b'0;
+[X0..X1].SP='b'0;
+[X0..X1].CK=MCLK;
+
+sequence[X1,X0] {
+	present 'b'00
+		if SCLK # !SCLK & !SDX next 'b'00;
+		if !SCLK & SDX next 'b'01;
+		
+	present 'b'01
+		if SCLK next 'b'00;
+		if !SCLK & SDX next 'b'01;
+		if !SDX & !SCLK next 'b'10;
+	present 'b'10
+		out START;
+		NEXT 'b'00 ;	
+}
+
+/*Maquina 2 - verifica a validez  */
+[Z0..Z2].AR='b'0;
+[Z0..Z2].SP='b'0;
+[Z0..Z2].CK=MCLK;
+
+sequence[Z2,Z1,Z0] {
+	present 'b'000
+		if START  next 'b'001 ;
+		if !START  next 'b'000;
+	present 'b'001
+		out INIT;
+		NEXT 'b'010;
+	present 'b'010
+		out WR ;
+		if START next 'b'001;
+		if !START & DFLAG next 'b'011;
+		if !START & !DFLAG next 'b'010;
+	present 'b'011
+		if START next 'b'001;
+		if !START & !PFLAG next 'b'011;
+		if !START & PFLAG & !RX next 'b'100 ;
+		if !START & PFLAG & RX next 'b'000 ;
+	present 'b'100
+		out DXVAL , BUSY ;
+		if !ACCEPT next 'b'100;
+		if ACCEPT next 'b'101 ;
+	present 'b'101
+		out BUSY ;
+		if !ACCEPT next 'b'000;
+		if ACCEPT next 'b'101 ; 	
+	
+	
+}
+
+
+ACCEPT = DONE;
+
+
+
+/**DISPATCHER**/
+
+[Y0..Y1].AR='b'0;
+[Y0..Y1].SP='b'0;
+[Y0..Y1].CK=MCLK;
+
+sequence[Y1,Y0] {
+	present 'b'00
+		if !DXVAL next 'b'00;
+		if DXVAL & DIN0 next 'b'01;
+		if DXVAL & !DIN0 next 'b'10;
+	present 'b'01
+		OUT WRL;
+		NEXT 'b'11;
+	present 'b'10
+		OUT WRD;
+		if FSH next 'b'11;
+		if !FSH next 'b'10;
+	present 'b'11
+		OUT DONE;
+		if DXVAL # !DXVAL & FSH next 'b'11;
+		if !DXVAL & !FSH next 'b'00;	
+}
+
+
+/*dxval & fsh */

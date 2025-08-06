@@ -1,0 +1,86 @@
+Name     template ; 
+PartNo   00 ; 
+Date     10/10/10 ;
+Revision 01 ;
+Designer Engineer ;
+Company  None ;
+Assembly None ; 
+Location  ;
+Device   v750c ;
+
+
+/* Start Here */
+
+/*INPUTS*/
+PIN 3 = WR;
+PIN 2 = SDX ;
+PIN 1 = SCLK ; 
+PIN 4 = INIT ;
+ 
+/*OUTPUTS*/ 
+PIN 14 = D0;
+PIN 15 = D1;
+PIN 16 = D2;
+PIN 17 = D3;
+PIN 18 = D4;
+PIN 19 = D5;
+PIN 20 = RX ;
+PIN 21 = DFLAG ;
+PIN 22 = PFLAG;
+
+ 
+PINNODE 26 = K0;
+PINNODE 30 = A0;
+PINNODE 31 = A1;
+PINNODE 32 = A2;
+ 
+/*Serial Receiver*/ 
+ 
+/**PARITY CHECK**/
+ 
+K0.d =SDX $ K0;
+K0.ck= SCLK ;
+K0.sp='b'0;
+K0.ar=INIT;
+ERR = !K0;
+RX = ERR;
+
+
+/**DATA STORAGE**/
+DE0 = (!A0 & !A1 & !A2) & WR ;
+DE1 = (A0 & !A1 & !A2) & WR ;
+DE2 = (!A0 & A1 & !A2) & WR ;
+DE3 = (A0 & A1 & !A2) & WR ;
+DE4 = (!A0 & !A1 & A2) & WR ;
+DE5 = (A0 & !A1 & A2) & WR ;
+
+[D0..D5].ckmux=SCLK ;
+[D0..D5].sp='b'0;
+[D0..D5].ar='b'0;
+
+D0.d=(!DE0 & D0 )#(DE0 & SDX);
+D1.d=(!DE1 & D1 )#(DE1 & SDX);
+D2.d=(!DE2 & D2 )#(DE2 & SDX);
+D3.d=(!DE3 & D3 )#(DE3 & SDX);
+D4.d=(!DE4 & D4 )#(DE4 & SDX);
+D5.d=(!DE5 & D5 )#(DE5 & SDX);
+
+
+/**COUNTER**/
+
+A0.d = !A0 ;
+A1.d = A0 $ A1 ;
+A2.d = (A0 & A1) $ A2 ;
+[A0..A2].ck=SCLK;
+[A0..A2].sp='b'0;
+[A0..A2].ar=INIT;
+
+
+/*MUX 5=6=7 */
+
+DFLAG = (!D0 & (A0 & !A1 & A2)) # (D0 & (!A0 & A1 & A2));
+PFLAG = (!D0 & (!A0 & A1 & A2)) # (D0 & (A0 & A1 & A2));
+
+
+
+  

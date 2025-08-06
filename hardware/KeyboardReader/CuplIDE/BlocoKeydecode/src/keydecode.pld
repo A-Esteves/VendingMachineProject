@@ -1,0 +1,97 @@
+Name     template ; 
+PartNo   00 ; 
+Date     10/10/10 ;
+Revision 01 ;
+Designer Engineer ;
+Company  None ;
+Assembly None ; 
+Location  ;
+Device   v750c ;
+
+/* Start Here */
+/*INPUTS */
+PIN 1 = MCLK;
+PIN 2 = Kack;
+
+PIN 4 = F0;
+PIN 5 = F1;
+PIN 6 = F2;
+PIN 7 = F3;
+
+
+/*OUTPUTS */
+PIN 23 = Kpress;
+PIN 22 = !DE0;
+PIN 21 = !DE1;
+PIN 20 = !DE2;
+PIN 19 = Kscan;
+PIN 18 = Kval;
+PIN 17 = K0;
+PIN 16 = K1;
+PIN 15 = K2;
+PIN 14 = K3;
+
+PINNODE 27 = Z0;
+PINNODE 28 = Z1;
+
+/*****KEY SCAN*****/
+
+/**CONTADOR**/
+
+/*flipflops que registam a contagem */
+[K0..K3].d=[RS0..RS3];
+[K0..K3].ck=MCLK;
+[K0..K3].sp='b'0;
+[K0..K3].ar='b'0;
+ 
+R1 = K0 $ 'b'0 $ P1 ; /*Soma do bit A0 + B0 + carry */
+CT1 = K0 & P1  # P1 & 'b'0; /*comprovacao se existe carry da soma anterior */
+
+R2 = K1 $ CT1 $ 'b'0 ;
+CT2 = K1 & h # K1 & CT1 # h & CT1;
+
+R3 = K2 $ CT2$ 'b'0 ;
+CT3 = K2 & h # K2 & CT2 # h & CT2;
+
+R4 = K3 $ CT3 $ 'b'0 ;
+CT4 = K3 & h # K3 & CT3 # h & CT3;
+
+/*P1-plus1 e um mux que nos indica a continacao da contagem dependendo do estado do Kscan */
+P1 = 'b'1 & Kscan # 'b'0 & !Kscan ; 
+
+h = 'b'0;
+
+RS0 = R1 & !limit # h & limit;
+RS1 = R2 & !limit # h & limit;
+RS2 = R3 & !limit # h & limit;
+RS3 = R4 & !limit # h & limit;
+
+limit = (K0 & K1 & !K2 & K3) & Kscan; /*limit da contagem ate 11 */
+
+
+/**DECODER**/
+DE0 = !K2 & !K3 ;
+DE1 = K2 & !K3 ;
+DE2 = !K2 & K3 ;
+
+/**MUX**/ 
+Kpress = ((!F0 & !K1 & !K0) # (!F1 & !K1 & K0) # (!F2 & K1 & !K0) # (!F3 & K1 & K0))  ;  
+
+/**KEY CONTROL**/
+[Z0..1].AR='b'0;
+[Z0..1].SP='b'0;
+[Z0..1].CK=!MCLK;
+
+sequence[Z1,Z0] {
+	present 'b'00
+		out Kscan;
+		if Kpress next 'b'01;
+		if !Kpress next 'b'00;
+	present 'b'01
+		out Kval;
+		if Kack next 'b'10;
+		if !Kack next 'b'01 ;
+	present 'b'10
+		if !Kack & !Kpress next 'b'00;
+		if Kack # !Kack & Kpress next 'b'10;
+}
